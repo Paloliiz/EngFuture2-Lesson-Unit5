@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F2 - Unit 5: Smart Note-Taking 📝</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Sarabun:wght@400;600&family=Prompt:wght@300;500&display=swap');
+        
+        :root {
+            --bg-body: #e3e3e3; 
+            --bg-paper: #fffef0; 
+            --line-color: #a2d2ff; 
+            --text-main: #2c3e50; 
+            --highlight: #fff176; 
+            --accent: #ef5350; 
+            --blue-pen: #1565c0; 
+            --success: #2e7d32; 
+            --disabled: #bdbdbd;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Sarabun', sans-serif; 
+            background-color: var(--bg-body); 
+            margin: 0; padding: 20px; 
+            color: var(--text-main); 
+            min-height: 100vh; 
+            display: flex; justify-content: center; align-items: center; 
+            background-image: radial-gradient(#ccc 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .container { 
+            width: 100%; max-width: 800px; 
+            background: var(--bg-paper); 
+            border-radius: 5px 15px 15px 5px; 
+            box-shadow: 10px 10px 20px rgba(0,0,0,0.15); 
+            overflow: hidden; display: flex; flex-direction: column; 
+            height: 90vh; 
+            position: relative; 
+            border-left: 20px solid #ffcc80; 
+        }
+        
+        /* Header */
+        .top-bar { 
+            padding: 20px 30px; 
+            border-bottom: 2px solid #ffcc80; 
+            display: flex; justify-content: space-between; align-items: center; 
+            background-image: repeating-linear-gradient(white 0px, white 24px, var(--line-color) 25px);
+            flex-shrink: 0; 
+        }
+        .app-title { font-family: 'Kalam', cursive; font-size: 1.6em; font-weight: bold; color: var(--text-main); transform: rotate(-1deg); }
+        .user-badge { font-size: 0.9em; background: var(--highlight); color: #333; padding: 5px 15px; border-radius: 20px; font-weight: bold; font-family: 'Kalam', cursive; box-shadow: 1px 1px 3px rgba(0,0,0,0.1); }
+
+        /* Progress Bar */
+        .progress-container { width: 100%; height: 6px; background: #eee; flex-shrink: 0; }
+        .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+
+        /* Content Area */
+        .content-area { 
+            flex: 1; 
+            overflow-y: auto; 
+            padding: 30px; 
+            background-image: repeating-linear-gradient(white 0px, white 29px, var(--line-color) 30px);
+            background-attachment: local; 
+            line-height: 30px; 
+            position: relative;
+        }
+
+        /* Screens */
+        .screen { display: none; flex-direction: column; align-items: center; animation: fadeIn 0.5s ease-out; width: 100%; padding-bottom: 20px; }
+        .screen.active { display: flex; }
+
+        /* Footer */
+        .footer-bar { 
+            padding: 15px 30px; 
+            background: #fff; 
+            border-top: 1px solid #ddd; 
+            display: flex; justify-content: space-between; align-items: center; 
+            flex-shrink: 0; 
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+
+        /* Typography */
+        h2 { 
+            color: var(--blue-pen); 
+            text-align: center; margin-bottom: 25px; 
+            font-family: 'Prompt', sans-serif; font-weight: 600; font-size: 1.6em; 
+            border-bottom: 2px dashed #bbb; padding-bottom: 10px; width: 100%;
+        }
+        p { margin-bottom: 20px; font-size: 1.15em; }
+        .hand-write { font-family: 'Kalam', cursive; color: var(--blue-pen); font-size: 1.2em; }
+        
+        /* Note Card */
+        .note-card { 
+            background: #fff9c4; border: 1px solid #fbc02d; padding: 20px; border-radius: 2px; width: 100%; margin-bottom: 25px; 
+            box-shadow: 3px 3px 5px rgba(0,0,0,0.1); transform: rotate(-1deg); font-family: 'Kalam', cursive; font-size: 1.1em;
+        }
+        
+        /* Keyword Game */
+        .sentence-box { 
+            font-size: 1.4em; text-align: center; margin: 20px 0; padding: 25px; 
+            background: white; border: 2px dashed var(--accent); border-radius: 10px; line-height: 2.5; width: 100%;
+        }
+        .word-span { 
+            display: inline-block; padding: 5px 10px; margin: 5px; cursor: pointer; border-radius: 8px; transition: 0.2s; 
+            border: 2px solid #eee; user-select: none;
+        }
+        .word-span:hover { background: #e3f2fd; border-color: var(--blue-pen); }
+        .word-span.selected { background: var(--highlight); border-color: var(--accent); font-weight: bold; transform: scale(1.1); box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
+
+        /* Symbol Grid */
+        .symbol-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; width: 100%; }
+        .symbol-card { 
+            background: white; border: 2px solid #eee; padding: 15px; text-align: center; 
+            display: flex; justify-content: space-between; align-items: center; border-radius: 8px;
+        }
+        .sym-left { font-weight: bold; font-size: 1.5em; color: var(--accent); font-family: 'Prompt', sans-serif; }
+
+        /* Quiz Options */
+        .quiz-option { width: 100%; padding: 15px 20px; text-align: left; background: white; border: 2px solid #ccc; border-radius: 10px; margin-bottom: 12px; cursor: pointer; transition: 0.2s; font-family: 'Sarabun', sans-serif; font-size: 1.1em; }
+        .quiz-option:hover { border-color: var(--blue-pen); background: #e3f2fd; }
+        
+        /* New Style for Selected Answer (No R/W reveal) */
+        .quiz-option.selected { background: var(--text-main); color: white; border-color: var(--text-main); font-weight: bold; }
+        
+        /* Styles for Mini-Games (Still show R/W) */
+        .quiz-option.correct { background: #c8e6c9; border-color: var(--success); color: #1b5e20; font-weight: bold; }
+        .quiz-option.wrong { background: #ffcdd2; border-color: var(--accent); color: #b71c1c; }
+        .quiz-option.locked { pointer-events: none; opacity: 0.7; }
+
+        /* Buttons */
+        .btn { padding: 12px 25px; border: none; border-radius: 8px; font-size: 1.1em; font-weight: bold; cursor: pointer; font-family: 'Prompt', sans-serif; transition: 0.2s; }
+        .btn-next { background: var(--blue-pen); color: white; min-width: 140px; box-shadow: 0 4px 0 #0d47a1; }
+        .btn-next:active { transform: translateY(4px); box-shadow: none; }
+        .btn-next:disabled { background: var(--disabled); color: white; cursor: not-allowed; box-shadow: none; transform: none; opacity: 0.7; }
+        
+        .btn-check { background: var(--accent); color: white; width: 100%; margin-top:20px; box-shadow: 0 4px 0 #c62828; font-size: 1.2em; }
+        .btn-check:active { transform: translateY(4px); box-shadow: none; }
+        
+        .btn-back { border: 1px solid #ccc; background: white; color: #555; }
+        .btn-back:hover { background: #f5f5f5; }
+
+        /* Inputs */
+        input[type="number"] { padding: 15px; font-size: 1.5em; width: 100%; text-align: center; border: 2px dashed var(--blue-pen); border-radius: 10px; margin: 25px 0; outline: none; background: #fff; color: var(--blue-pen); font-family: 'Kalam', cursive; letter-spacing: 2px; }
+
+        /* Certificate */
+        .cert-card { border: 6px double #333; padding: 40px 20px; margin-top: 10px; position: relative; background: white; width: 100%; text-align: center; overflow: hidden; box-shadow: 5px 5px 15px rgba(0,0,0,0.1); }
+        .watermark-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; opacity: 0.06; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; transform: rotate(-20deg) scale(1.3); }
+        .wm-item { margin: 40px; font-weight: bold; font-size: 18px; white-space: nowrap; color: #000; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <div class="app-title">📒 Smart Note-Taking</div>
+        <div id="userDisplay" class="user-badge">Student</div>
+    </div>
+    <div class="progress-container"><div id="progressBar" class="progress-bar"></div></div>
+
+    <div class="content-area">
+        
+        <div id="screen-login" class="screen active" style="display:flex;">
+            <div style="text-align: center; margin: auto; width: 100%;">
+                <div style="font-size: 6em; margin-bottom: 20px;">📝</div>
+                <h1 style="color:var(--text-main); margin:0; font-family:'Prompt';">English for Future Studies 2</h1>
+                <p style="color:var(--accent); margin-top:5px; font-family:'Kalam'; font-size:1.4em;">Unit 5: Basic Note-Taking</p>
+                <div style="border-top:2px dashed #ccc; width:50%; margin: 30px auto;"></div>
+                
+                <p>กรอกรหัสนักเรียนเพื่อเปิดสมุด:</p>
+                <input type="number" id="inputID" placeholder="_ _ _ _ _" onkeypress="if(event.key === 'Enter') checkLogin()">
+                <br>
+                <button class="btn btn-next" onclick="checkLogin()" style="width: auto; padding: 15px 40px;">Open Notebook</button>
+                <div style="margin-top: 40px; cursor: pointer; color: #aaa; font-size: 0.8em;" onclick="adminReset()">[ Reset Notebook ]</div>
+            </div>
+        </div>
+
+        <div id="screen-lesson" class="screen">
+            <div id="lesson-content" style="width: 100%;"></div>
+        </div>
+
+        <div id="screen-result" class="screen"></div>
+    </div>
+
+    <div class="footer-bar" id="footerBar" style="display:none;">
+        <button id="backBtn" class="btn btn-back" onclick="prevSlide()">❮ ย้อนกลับ</button>
+        <button id="nextBtn" class="btn btn-next" onclick="nextSlide()" disabled>รอสักครู่...</button>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE ---
+    const students = {
+        "012345": { name: "คุณครูศรุตา จันทเกตุ", class: "Teacher", no: 99 },
+        "11456": { name: "นายวุฒิชัย ปาสา", class: "ม.6/3", no: 1 }, "11478": { name: "นายเจษฎา นุขุนทด", class: "ม.6/3", no: 2 }, "11490": { name: "นายสิรวิชญ์ คณาญาติ", class: "ม.6/3", no: 3 }, "11513": { name: "นายธนวัฒน์ ตรวจนอก", class: "ม.6/3", no: 4 }, "11516": { name: "นายปรเวช ประหูศรี", class: "ม.6/3", no: 5 }, "11519": { name: "นายรัฐพงศ์ พรมประดิษฐ์", class: "ม.6/3", no: 6 }, "11520": { name: "นายวารสาร สายศร", class: "ม.6/3", no: 7 }, "11574": { name: "นายกนกนันธ์ อำคาหล้า", class: "ม.6/3", no: 8 }, "11575": { name: "นายกฤษฎา แกมจินดา", class: "ม.6/3", no: 9 }, "11578": { name: "นายณัฐพล ปุราถาเน", class: "ม.6/3", no: 10 }, "11588": { name: "นายภาสิต พงศกุล", class: "ม.6/3", no: 11 }, "11918": { name: "นายคชาพล ครองยุติ", class: "ม.6/3", no: 12 }, "12471": { name: "นายเขมินทร์ หลาบหนองแสง", class: "ม.6/3", no: 13 }, "12472": { name: "นายณัฐวัฒน์ ด่านมณี", class: "ม.6/3", no: 14 }, "12775": { name: "นายสมเจตน์ พุทธสังข์", class: "ม.6/3", no: 16 }, "11493": { name: "นางสาวแก้วมณี ฉัตรแสนทวีสุข", class: "ม.6/3", no: 17 }, "11499": { name: "นางสาวพัชรพร ดารักษ์", class: "ม.6/3", no: 18 }, "11501": { name: "นางสาวเพ็ญพิชชา สีทอง", class: "ม.6/3", no: 19 }, "11533": { name: "นางสาวยุพารัตน์ สีแดง", class: "ม.6/3", no: 20 }, "11596": { name: "นางสาวทิพวรรณ บุญคุ่ย", class: "ม.6/3", no: 21 }, "11628": { name: "นางสาวกมลเนตร ฤทธิเดช", class: "ม.6/3", no: 22 }, "11632": { name: "นางสาวทิพรัตน์ ร่มรื่น", class: "ม.6/3", no: 23 }, "12473": { name: "นางสาวชนาภา นาชัยภูมิ", class: "ม.6/3", no: 24 }, "12474": { name: "นางสาวณัฐวิภา จันสำรวม", class: "ม.6/3", no: 25 }, "12476": { name: "นางสาววรัญญามะลิซ้อน", class: "ม.6/3", no: 26 },
+        "11484": { name: "นายธีรติ ประหูศรี", class: "ม.6/4", no: 1 }, "11518": { name: "นายภูมิพัฒณ์ สีนวล", class: "ม.6/4", no: 2 }, "11523": { name: "นายอนันต์ชัย พันชำนาญ", class: "ม.6/4", no: 3 }, "11582": { name: "นายนิคม ตราผักแว่น", class: "ม.6/4", no: 4 }, "11618": { name: "นายพีรพัฒน์ ไก่แก้ว", class: "ม.6/4", no: 5 }, "11624": { name: "นายอธิชา พลจอหอ", class: "ม.6/4", no: 6 }, "11674": { name: "นายรัตภูมิ แก่งกระโทก", class: "ม.6/4", no: 7 }, "11957": { name: "นายนิพิฐพนท์ ดาศรี", class: "ม.6/4", no: 8 }, "12228": { name: "นายภูริพัทธ์ เปี่ยมเจริญ", class: "ม.6/4", no: 9 }, "12479": { name: "นายทิฐินันท์ จาดนอก", class: "ม.6/4", no: 10 }, "12480": { name: "นายสุทธินนท์ สุทธิเดช", class: "ม.6/4", no: 11 }, "11465": { name: "นางสาวภัทรภรณ์ นาควัน", class: "ม.6/4", no: 12 }, "11505": { name: "นางสาววิยะฎา อุตรี", class: "ม.6/4", no: 13 }, "11538": { name: "นางสาววีระตา สืบสุนทร", class: "ม.6/4", no: 14 }, "11567": { name: "นางสาวสลิลทิพย์ เจริญดง", class: "ม.6/4", no: 15 }, "11568": { name: "นางสาวสุชาดา อนันต์นิล", class: "ม.6/4", no: 16 }, "11569": { name: "นางสาวสุพิชฌาย์ กำเหนิด", class: "ม.6/4", no: 17 }, "11593": { name: "นางสาวกมลรัตน์ พืชนะผล", class: "ม.6/4", no: 18 }, "11604": { name: "นางสาวอรวินท์ สุดสังข์", class: "ม.6/4", no: 19 }, "11671": { name: "นางสาวอิมวา แสนขวา", class: "ม.6/4", no: 20 }, "11949": { name: "นางสาวภัทรณนิดา กุลชัย", class: "ม.6/4", no: 21 }, "12481": { name: "นางสาวรุ้งลาวัลย์ สายสังข์", class: "ม.6/4", no: 22 }, "12488": { name: "นางสาวธัญรัตน์ แตงรอด", class: "ม.6/4", no: 23 }, "12778": { name: "นางสาวอภิญญา งามสม", class: "ม.6/4", no: 24 }
+    };
+
+    let currentUser = null;
+    let slideIndex = 0;
+    let quizScore = 0;
+    let navTimer = null;
+
+    // --- QUESTION POOL (25 Items) ---
+    const questionPool = [
+        { q: "การจดบันทึก (Note-Taking) ที่ดีควรทำอย่างไร?", choices: ["จดทุกคำที่อาจารย์พูด", "จดเฉพาะคำสำคัญ", "อัดเสียงไว้แล้วไม่จดเลย"], ans: "จดเฉพาะคำสำคัญ" },
+        { q: "ข้อเสียของการจด 'ทุกประโยค' (Full Sentences) คือ?", choices: ["จดไม่ทันและไม่ได้ฟัง", "ข้อมูลครบถ้วนเกินไป", "ทำให้ลายมือสวยขึ้น"], ans: "จดไม่ทันและไม่ได้ฟัง" },
+        { q: "Keywords มักจะเป็นคำประเภทใด?", choices: ["Articles (a, an, the)", "Prepositions (in, on, at)", "Nouns, Verbs, Adjectives"], ans: "Nouns, Verbs, Adjectives" },
+        { q: "สัญลักษณ์ '&' มีความหมายว่าอะไร?", choices: ["At (ที่)", "And (และ)", "Or (หรือ)"], ans: "And (และ)" },
+        { q: "สัญลักษณ์ 'w/' ย่อมาจากอะไร?", choices: ["Without (ไม่มี)", "With (ด้วย/กับ)", "Why (ทำไม)"], ans: "With (ด้วย/กับ)" },
+        { q: "คำย่อ 'e.g.' มีความหมายว่า?", choices: ["For example (ตัวอย่างเช่น)", "End of game (จบเกม)", "Energy (พลังงาน)"], ans: "For example (ตัวอย่างเช่น)" },
+        { q: "สัญลักษณ์ '->' (ลูกศร) มักใช้แทนความหมายใด?", choices: ["เท่ากับ", "ตรงกันข้าม", "นำไปสู่ / ทำให้เกิด"], ans: "นำไปสู่ / ทำให้เกิด" },
+        { q: "ถ้าจะจดว่า 'A ไม่เหมือนกับ B' ควรใช้คำย่อใด?", choices: ["A = B", "A vs B", "A & B"], ans: "A vs B" },
+        { q: "ข้อใดคือการจดโน้ตแบบ Keywords ของประโยค 'Students study hard to pass exams.'?", choices: ["Students study -> pass exams", "Students are studying hard.", "Study pass"], ans: "Students study -> pass exams" },
+        { q: "สัญลักษณ์ 'w/o' ย่อมาจาก?", choices: ["Way out", "Without", "With one"], ans: "Without" },
+        { q: "คำย่อ 'i.e.' หมายถึง?", choices: ["That is", "In example", "I eat"], ans: "That is" },
+        { q: "การใช้สัญลักษณ์ช่วยในเรื่องใดมากที่สุด?", choices: ["ทำให้อ่านยากขึ้น", "ประหยัดเวลาในการจด", "ทำให้สมุดสวยงาม"], ans: "ประหยัดเวลาในการจด" },
+        { q: "ประโยค 'Water leads to life.' เขียนย่อได้ว่า?", choices: ["Water & Life", "Water -> Life", "Water vs Life"], ans: "Water -> Life" },
+        { q: "ถ้าเราตั้งคำย่อเอง (เช่น U = University) ควรทำอย่างไร?", choices: ["ใช้คนเดียวและจำให้ได้", "ต้องไปจดทะเบียน", "ห้ามใช้เด็ดขาด"], ans: "ใช้คนเดียวและจำให้ได้" },
+        { q: "การจดบันทึกมีประโยชน์อย่างไร?", choices: ["ช่วยจำและทบทวนสอบ", "ไว้อวดเพื่อน", "ทำให้ง่วงนอน"], ans: "ช่วยจำและทบทวนสอบ" },
+        { q: "คำว่า 'Government' มักย่อว่า?", choices: ["Govt.", "Gvm.", "Ment."], ans: "Govt." },
+        { q: "คำว่า 'Information' มักย่อว่า?", choices: ["Info", "Inform", "Ion"], ans: "Info" },
+        { q: "สัญลักษณ์ '=' ใช้แทนคำว่าอะไรได้บ้าง?", choices: ["Is / Are / Means", "Not", "Because"], ans: "Is / Are / Means" },
+        { q: "ข้อใด *ไม่ใช่* เทคนิคการจดบันทึกที่ดี?", choices: ["ใช้สีช่วยจำ", "เขียนทุกตัวอักษรให้บรรจง", "เว้นที่ว่างไว้เติมข้อมูล"], ans: "เขียนทุกตัวอักษรให้บรรจง" },
+        { q: "จากประโยค 'Cats are better than dogs.' ควรจดว่า?", choices: ["Cats > Dogs", "Cats & Dogs", "Cats = Dogs"], ans: "Cats > Dogs" },
+        { q: "คำว่า 'Important' อาจย่อได้ว่า?", choices: ["Imp.", "Port.", "Ant."], ans: "Imp." },
+        { q: "เมื่ออาจารย์พูดเร็ว เราควรทำอย่างไร?", choices: ["หยุดจดแล้วฟังอย่างเดียว", "จดเฉพาะประเด็นหลัก", "ตะโกนบอกให้หยุด"], ans: "จดเฉพาะประเด็นหลัก" },
+        { q: "สัญลักษณ์ลูกศรขึ้น '↑' มักหมายถึง?", choices: ["Increase (เพิ่มขึ้น)", "Decrease (ลดลง)", "Go (ไป)"], ans: "Increase (เพิ่มขึ้น)" },
+        { q: "สัญลักษณ์ลูกศรลง '↓' มักหมายถึง?", choices: ["High (สูง)", "Decrease (ลดลง)", "Low (ต่ำ)"], ans: "Decrease (ลดลง)" },
+        { q: "การรีบจดจนลายมืออ่านไม่ออก เป็นข้อดีหรือข้อเสีย?", choices: ["ข้อดี (เร็ว)", "ข้อเสีย (กลับมาอ่านไม่รู้เรื่อง)", "ไม่เกี่ยวกัน"], ans: "ข้อเสีย (กลับมาอ่านไม่รู้เรื่อง)" }
+    ];
+
+    // --- CONTENT SLIDES ---
+    const baseSlides = [
+        // 0. Intro
+        { type: "intro", title: "Unit 5: Basic Note-Taking 📝", text: "ยินดีต้อนรับสู่คลาสจดเลคเชอร์!\n\nในระดับมหาวิทยาลัย เนื้อหาจะเยอะและเร็วมาก\nใครจด 'ทุกคำ' = จดไม่ทันแน่นอน!\n\nวันนี้เราจะมาฝึกวิชา:\n✅ การจับ Keywords (คำสำคัญ)\n✅ การใช้ Symbols (สัญลักษณ์)\nเพื่อจดให้ไวและได้ใจความ!" },
+        
+        // --- Theory 1 ---
+        { type: "read", title: "1. The Wrong Way ❌", html: `
+            <div class="note-card" style="border-left: 5px solid #ef5350;">
+                <strong style="color:#ef5350;">แบบนี้ผิด!: พยายามจดทุกคำ (Full Sentences)</strong><br>
+                <i style="color:#777;">"Studying in a group has many benefits. First, students can share ideas..."</i><br><br>
+                <b>ผลเสีย:</b> ช้า, เมื่อยมือ, มัวแต่เขียนจนไม่ได้ฟังอาจารย์!
+            </div>` 
+        },
+        { type: "read", title: "2. The Right Way ✅", html: `
+            <div class="note-card" style="border-left: 5px solid #2e7d32;">
+                <strong style="color:#2e7d32;">แบบนี้ถูก!: จดเฉพาะ Keywords</strong><br>
+                <i style="color:#1565c0;">Group study -> many benefits<br>1. Share ideas...</i><br><br>
+                <b>Keywords คือ:</b> คำนาม (Nouns), กริยา (Verbs) ที่สื่อความหมายหลัก ตัดคำเชื่อมทิ้งไปเลย!
+            </div>` 
+        },
+
+        // --- Game 1: Keyword Hunter ---
+        { type: "keyword-game", title: "Game 1: Keyword Hunter 🎯", 
+          text: "Using a smartphone too much can cause problems.",
+          // Correct indices: smartphone(2), too(3), much(4), cause(6), problems(7)
+          validIndices: [2, 3, 4, 6, 7], 
+          desc: "จิ้มเลือกคำที่เป็น <b>Keywords (5 คำ)</b> ที่สำคัญ:",
+          hint: "คำใบ้: เอาเฉพาะ Noun, Verb, Adv (ตัด Using, a, can ออก)"
+        },
+
+        // --- Theory 2 ---
+        { type: "read", title: "3. Symbols & Abbreviations 🔣", html: `
+            <p>สัญลักษณ์ช่วยให้จดไวขึ้น 50%!</p>
+            <div class="symbol-grid">
+                <div class="symbol-card"><span class="sym-left">&</span><span class="sym-right">and (และ)</span></div>
+                <div class="symbol-card"><span class="sym-left">=</span><span class="sym-right">is / means (คือ)</span></div>
+                <div class="symbol-card"><span class="sym-left">-></span><span class="sym-right">leads to (ทำให้เกิด)</span></div>
+                <div class="symbol-card"><span class="sym-left">w/</span><span class="sym-right">with (ด้วย/กับ)</span></div>
+                <div class="symbol-card"><span class="sym-left">w/o</span><span class="sym-right">without (ปราศจาก)</span></div>
+                <div class="symbol-card"><span class="sym-left">e.g.</span><span class="sym-right">example (เช่น)</span></div>
+            </div>` 
+        },
+
+        // --- Game 2 ---
+        { type: "match-game", title: "Game 2: Symbol Matcher 🔗",
+          q: "ถ้าจะจดว่า \"Eating vegetables leads to good health.\"",
+          options: ["Eat veg = good health", "Eat veg -> good health", "Eat veg w/ good health"],
+          ans: "Eat veg -> good health",
+          feedback: "ถูกต้อง! ลูกศร (->) ใช้แทนคำว่า leads to หรือ causes"
+        },
+
+        // --- Game 3 ---
+        { type: "match-game", title: "Game 3: Best Note 🏆",
+          q: "Original: \"First, students can share ideas and help each other with difficult problems.\"",
+          options: ["Students share ideas & help w/ problems", "1. Share ideas & help problems", "First students share & help"],
+          ans: "Students share ideas & help w/ problems",
+          feedback: "ถูกต้อง! ใช้ & แทน and และ w/ แทน with ได้ลงตัว"
+        },
+
+        // --- Final ---
+        { type: "quiz-intro", title: "Final Exam 🎓", html: `<div style="text-align:center; font-size:4em; margin-bottom:20px;">📝</div><p><b>แบบทดสอบวัดผล (10 ข้อ)</b></p><p></p><p style="color:#c62828; font-weight:bold; background:#ffebee; padding:10px; border-radius:5px;">เงื่อนไข: ต้องได้ 10/10 เต็มเท่านั้น!</p>` }
+    ];
+
+    let currentSessionSlides = []; 
+
+    // --- UTILS ---
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function generateQuizSet() {
+        const shuffledPool = shuffleArray([...questionPool]);
+        const selectedQuestions = shuffledPool.slice(0, 10);
+        return selectedQuestions.map(qObj => {
+            let opts = shuffleArray([...qObj.choices]);
+            const correctIdx = opts.indexOf(qObj.ans);
+            return { type: "quiz", q: qObj.q, options: opts, ans: correctIdx };
+        });
+    }
+
+    // --- LOGIC ---
+    function checkLogin() {
+        const id = document.getElementById('inputID').value.trim();
+        if (students[id]) {
+            currentUser = students[id];
+            currentUser.id = id;
+            document.getElementById('userDisplay').innerText = `Student: ${currentUser.name}`;
+            
+            // FIX: Completely hide login screen
+            document.getElementById('screen-login').style.display = 'none';
+            document.getElementById('screen-login').classList.remove('active');
+            
+            document.getElementById('footerBar').style.display = 'flex'; 
+            
+            const randomQuizzes = generateQuizSet();
+            currentSessionSlides = [...baseSlides, ...randomQuizzes];
+            slideIndex = 0;
+            renderSlide();
+        } else { alert("⚠️ ไม่พบรหัสนักเรียนในระบบค่ะ"); }
+    }
+
+    function renderSlide() {
+        document.getElementById('screen-lesson').style.display = "none";
+        document.getElementById('screen-result').style.display = "none";
+
+        if (slideIndex >= currentSessionSlides.length) { showResult(); return; }
+
+        const s = currentSessionSlides[slideIndex];
+        const screen = document.getElementById('screen-lesson');
+        screen.style.display = "flex"; 
+        
+        // Update Progress
+        const percent = ((slideIndex + 1) / currentSessionSlides.length) * 100;
+        document.getElementById('progressBar').style.width = percent + '%';
+
+        // Clear timer
+        if(navTimer) clearInterval(navTimer);
+
+        if (s.type === 'quiz-intro') quizScore = 0;
+
+        let html = `<h2>${s.title || "Question " + (slideIndex - baseSlides.length + 1)}</h2>`;
+
+        // Render content
+        if (s.type === 'intro') {
+            html += `<p style="white-space: pre-line; text-align:center;">${s.text}</p>`;
+            html += `<p class="hand-write" style="text-align:center;">(ครูเอาใจช่วยทุกคนนะคะ สู้ๆ จ้า!)</p>`;
+            lockNavigation(5);
+        }
+        else if (s.type === 'read' || s.type === 'quiz-intro') {
+            html += `${s.html}`;
+            if(s.type === 'read') lockNavigation(5);
+        }
+        else if (s.type === 'keyword-game') {
+            html += `<p>${s.desc}</p>
+                     <div class="sentence-box" id="kw-box"></div>
+                     <p style="text-align:center; font-size:0.9em; color:#777;">${s.hint}</p>
+                     <button class="btn btn-check" onclick="checkKeywordGame()">ตรวจคำตอบ ✅</button>`;
+        }
+        else if (s.type === 'match-game') {
+            html += `<div class="note-card" style="text-align:center; font-size:1.1em;">${s.q}</div><p>เลือกโน้ตที่ถูกต้อง:</p><div id="match-opts"></div>`;
+        }
+        else if (s.type === 'quiz') {
+            html += `<div class="note-card" style="font-weight:bold; font-size:1.2em;">${s.q}</div><div id="quiz-options"></div>`;
+        }
+
+        screen.innerHTML = `<div style="width:100%;">${html}</div>`;
+
+        // Footer Button Logic (Super Lock)
+        const nextBtn = document.getElementById('nextBtn');
+        const backBtn = document.getElementById('backBtn');
+
+        // Hide back button on first slide and quiz mode
+        if (slideIndex === 0 || s.type === 'quiz') {
+            backBtn.style.display = 'none';
+        } else {
+            backBtn.style.display = 'block';
+        }
+
+        if(s.type === 'keyword-game' || s.type === 'match-game') {
+            nextBtn.disabled = true; // Lock immediately in HTML
+            nextBtn.style.opacity = "0.5";
+            nextBtn.innerText = "เล่นให้ผ่านก่อน";
+        } else if (s.type === 'quiz') {
+            nextBtn.style.display = 'none'; // Auto advance
+        } else {
+            nextBtn.style.display = 'block';
+            // Default locked state handled by lockNavigation
+        }
+
+        // Init Games
+        if (s.type === 'keyword-game') initKeywordGame(s);
+        if (s.type === 'match-game') initMatchGame(s);
+        if (s.type === 'quiz') initQuiz(s);
+    }
+
+    // --- LOCK SYSTEM ---
+    function lockNavigation(seconds) {
+        const btn = document.getElementById('nextBtn');
+        if(!btn) return;
+        
+        btn.disabled = true; // Hard Lock
+        btn.style.opacity = "0.5";
+        let timeLeft = seconds;
+        
+        btn.innerText = `อ่านก่อน... (${timeLeft})`;
+        
+        navTimer = setInterval(() => {
+            timeLeft--;
+            btn.innerText = `อ่านก่อน... (${timeLeft})`;
+            if(timeLeft <= 0) {
+                clearInterval(navTimer);
+                btn.disabled = false; // Unlock
+                btn.style.opacity = "1";
+                btn.innerText = "ไปต่อ ❯";
+            }
+        }, 1000);
+    }
+
+    function unlockGameBtn() {
+        const btn = document.getElementById('nextBtn');
+        if(btn) {
+            btn.disabled = false;
+            btn.style.opacity = "1";
+            btn.innerText = "ไปต่อ ❯";
+        }
+    }
+
+    function prevSlide() { 
+        if(navTimer) clearInterval(navTimer);
+        if(slideIndex > 0) { slideIndex--; renderSlide(); }
+    }
+    
+    function nextSlide() { 
+        if(navTimer) clearInterval(navTimer);
+        slideIndex++; renderSlide(); 
+    }
+
+    // --- GAME LOGIC ---
+    
+    // 1. Keyword Game (Fixed with Button)
+    let currentKeywords = [];
+    let validIndices = [];
+    
+    function initKeywordGame(s) {
+        const box = document.getElementById('kw-box');
+        const words = s.text.split(' ');
+        currentKeywords = []; // Reset selected
+        validIndices = s.validIndices; // Correct Answer
+        
+        words.forEach((word, idx) => {
+            let span = document.createElement('span');
+            span.className = 'word-span';
+            span.innerText = word;
+            span.dataset.idx = idx;
+            span.onclick = () => {
+                if(span.classList.contains('selected')) {
+                    span.classList.remove('selected');
+                    currentKeywords = currentKeywords.filter(i => i !== idx);
+                } else {
+                    span.classList.add('selected');
+                    currentKeywords.push(idx);
+                }
+            };
+            box.appendChild(span);
+        });
+    }
+
+    window.checkKeywordGame = function() {
+        // Sort arrays to compare
+        currentKeywords.sort((a, b) => a - b);
+        validIndices.sort((a, b) => a - b);
+        
+        // Check exact match
+        const isMatch = JSON.stringify(currentKeywords) === JSON.stringify(validIndices);
+        
+        if(isMatch) {
+            alert("🎉 ถูกต้องค่ะ! เก่งมาก");
+            unlockGameBtn();
+            // Disable button
+            document.querySelector('.btn-check').disabled = true;
+            document.querySelector('.btn-check').innerText = "ผ่านแล้ว";
+            document.querySelector('.btn-check').style.background = "#ccc";
+        } else {
+            // Give specific feedback
+            if(currentKeywords.length > validIndices.length) {
+                alert(`❌ เลือกเยอะไปนะคะ (คุณเลือก ${currentKeywords.length} คำ, แต่ต้องใช้แค่ ${validIndices.length} คำ)`);
+            } else if (currentKeywords.length < validIndices.length) {
+                alert(`❌ ยังเลือกไม่ครบนะคะ (ขาดอีก ${validIndices.length - currentKeywords.length} คำ)`);
+            } else {
+                alert("❌ จำนวนคำครบ แต่ยังเลือกผิดคำนะคะ ลองใหม่นะ!");
+            }
+        }
+    }
+
+    // 2. Match Game
+    function initMatchGame(s) {
+        const area = document.getElementById('match-opts');
+        let choices = shuffleArray([...s.options]);
+        choices.forEach(txt => {
+            let btn = document.createElement('div');
+            btn.className = 'quiz-option'; btn.innerText = txt;
+            btn.onclick = () => {
+                if (txt === s.ans) { 
+                    btn.classList.add('correct'); 
+                    alert(s.feedback || `✨ ถูกต้องค่ะ!`); 
+                    unlockGameBtn();
+                }
+                else { 
+                    btn.classList.add('wrong'); 
+                    alert("❌ ยังไม่ใช่นะ ลองดูใหม่นะคะ"); 
+                }
+            };
+            area.appendChild(btn);
+        });
+    }
+
+    // 3. Quiz (Update: No instant feedback)
+    function initQuiz(s) {
+        const area = document.getElementById('quiz-options');
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.style.display = 'none';
+
+        s.options.forEach((opt, idx) => {
+            let btn = document.createElement('div');
+            btn.className = 'quiz-option'; btn.innerText = opt;
+            btn.onclick = () => {
+                const all = document.querySelectorAll('.quiz-option'); 
+                all.forEach(b => b.classList.add('locked')); // Lock options
+                
+                btn.classList.add('selected'); // Highlight selection
+                
+                if (idx === s.ans) { 
+                    quizScore++; 
+                }
+                
+                // Go to next slide after delay
+                setTimeout(() => nextSlide(), 800); 
+            };
+            area.appendChild(btn);
+        });
+    }
+
+    function showResult() {
+        document.getElementById('screen-lesson').style.display = "none";
+        document.getElementById('footerBar').style.display = "none";
+        const resScreen = document.getElementById('screen-result');
+        resScreen.style.display = "flex";
+        const passed = (quizScore === 10);
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('th-TH');
+        const refCode = "U5-" + Math.random().toString(36).substr(2, 6).toUpperCase();
+
+        if (passed) {
+            resScreen.innerHTML = `
+                <h2 style="color:var(--success); border-bottom:none;">Excellent Job! 📝</h2>
+                <div class="cert-card">
+                    <div class="watermark-container" id="wm-area"></div>
+                    <div class="cert-content">
+                        <div style="font-family:'Kalam'; color:#555; font-size:1.5em; margin-bottom:10px;">Note-Taking Master</div>
+                        <p style="color:#888; font-size:0.8em;">CERTIFICATE OF COMPLETION</p>
+                        <div style="font-size:1.8em; font-weight:bold; color:var(--text-main); margin:15px 0; font-family:'Sarabun';">${currentUser.name}</div>
+                        <p style="color:#777;">${currentUser.class} | No. ${currentUser.no}</p>
+                        <div style="font-size:3em; font-weight:bold; color:var(--success); margin:15px 0;">10/10</div>
+                        <div style="border:3px solid var(--success); display:inline-block; padding:5px 20px; transform:rotate(-5deg); color:var(--success); font-weight:bold; font-family:'Kalam'; font-size:1.5em;">PASSED</div>
+                        <div style="margin-top:20px; font-size:0.8em; color:#aaa;">Date: ${dateStr} | Ref: ${refCode}</div>
+                    </div>
+                </div>
+                <p style="margin-top:20px; font-size:0.9em; color:#888;">📸 แคปหน้าจอนี้ส่งครูได้เลยค่ะ</p>
+                <button class="btn" style="background:#bdbdbd; color:white; width:100%; margin-top:10px;" onclick="location.reload()">LOGOUT</button>
+            `;
+            const wm = document.getElementById('wm-area');
+            const txt = `${currentUser.id} ${currentUser.name}`;
+            for(let i=0; i<15; i++) { 
+                let s = document.createElement('div'); 
+                s.className = 'wm-item'; 
+                s.innerText = txt; 
+                wm.appendChild(s); 
+            }
+        } else {
+            resScreen.innerHTML = `
+                <div style="text-align:center; padding:40px; background:#fff; border:2px dashed var(--error); border-radius:15px; width:100%;">
+                    <div style="font-size:4em;">✏️</div>
+                    <h2 style="color:var(--error); border-bottom:none;">Try Again!</h2>
+                    <p style="font-size:1.4em; font-weight:bold; color:#333;">Score: ${quizScore}/10</p>
+                    <p style="color:#666;">ยังไม่ผ่านเกณฑ์ 10/10 ค่ะ<br>ลองทบทวนเรื่องสัญลักษณ์อีกรอบนะ</p>
+                    <button class="btn btn-next" onclick="restartQuiz()" style="width:100%;">RESTART LESSON ↺</button>
+                </div>
+            `;
+        }
+    }
+
+    function restartQuiz() {
+        quizScore = 0;
+        const newQuizzes = generateQuizSet();
+        currentSessionSlides = [...baseSlides, ...newQuizzes];
+        slideIndex = 0; 
+        document.getElementById('footerBar').style.display = "flex";
+        renderSlide();
+    }
+
+    function adminReset() {
+        const targetSecret = "UGFsb2xpaXo="; 
+        let input = prompt("🔐 ADMIN RESET:");
+        try {
+            if (input && btoa(input) === targetSecret) { localStorage.clear(); alert("✅ RESET COMPLETE"); location.reload(); }
+            else if (input) { alert("❌ WRONG PASSCODE"); }
+        } catch(e) { alert("❌ ERROR"); }
+    }
+</script>
+
+</body>
+</html>
